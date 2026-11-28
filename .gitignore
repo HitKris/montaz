@@ -1,0 +1,6 @@
+# paczki projektów mają dane klientów (nazwisko, adres) — nigdy do repo
+paczki/
+tests/out/
+*.json.tmp
+.claude/
+node_modules/
