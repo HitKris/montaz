@@ -14,6 +14,20 @@ z kartą montażową i rysunki całości z wymiarami. Nie ma w niej cen ani edyc
    Otwarte paczki zostają w **Ostatnio otwierane** (w pamięci tego telefonu / komputera, do 8 projektów). Paczka nigdy nie trafia
    na serwer — strona tylko ją wyświetla.
 
+### Projekty same na telefon montażysty (serwer)
+- Serwer: folder `serwer/` (PHP 8 + SQLite, bez MySQL) wgrany jako `montaz-api/`. Teraz na TrueNAS:
+  panel **http://192.168.1.200:8090/montaz-api/** (pierwsze wejście ustawia hasło panelu), aplikacja do testów w sieci domowej
+  **http://192.168.1.200:8090/montaz/** (kopia `docs/`).
+- W panelu: **Dodaj** montażystę → **Kopiuj** / **WhatsApp** wysyła mu link. Montażysta otwiera link raz na telefonie (albo w aplikacji
+  „Masz link od projektanta? Połącz ten telefon” i wkleja go) — od tej pory widzi **Moje projekty**.
+- Projektant: Karty montażowe szafek → **Wyślij montażyście** → za pierwszym razem ⚙ adres serwera i klucz wysyłania (z panelu,
+  sekcja Ustawienia) → wybór montażysty → **Wyślij**. Ponowne wysłanie tego samego projektu zastępuje starą paczkę.
+- Panel pokazuje, kto co pobrał; **Wyłącz** / **Nowy link** odcina telefon (np. zgubiony). Paczki starsze niż 90 dni usuwają się same.
+- Klucze idą tylko w nagłówkach, `dane/` jest zamknięte (.htaccess). Strona z https (GitHub Pages) nie połączy się z serwerem
+  po http — dlatego do testów aplikacja leży też na TrueNAS; po przeniesieniu na Hostinger (https) zadziała z każdego adresu.
+- Przeniesienie na Hostinger: wgraj `serwer/` jako `montaz-api/` (i `docs/` jako `montaz/`), wejdź w panel, ustaw hasło,
+  dodaj montażystów od nowa (nowe linki), w Projektancie ⚙ zmień adres i klucz. TrueNAS zostaje bez zmian.
+
 Zakładki:
 - **Montaż**: lista szafek w kolejności montażu (stojące ściana po ścianie od lewego narożnika, potem wiszące, na końcu pozostałe).
   Strzałki ◀ ▶ albo ← → na klawiaturze. W 3D szafki już zamontowane są w kolorach dekorów, bieżąca na pomarańczowo, następne
@@ -34,6 +48,8 @@ Zakładki:
   (`Uruchom projektant.bat`); otwarty z pliku daje tekstury rysowane.
 
 ## Testy
+- `node tests/serwer.test.mjs <adres montaz-api/>` — cała droga: panel, Projektant „Wyślij montażyście”, Montaż „Moje projekty”,
+  wyłączenie montażysty. Potrzebuje ŚWIEŻEJ kopii serwera (np. `montaz-api-test/`; ustawia losowe hasło panelu) — po teście ją usuń.
 - `node tools/paczka-z-projektu.mjs <projekt.json>` robi paczkę z pliku projektu (Playwright z Projektanta, Chrome bez okna)
   i zapisuje ją do `paczki/` (poza repo — dane klientów).
 - `node build.mjs && node tests/montaz.test.mjs [projekt.json]` robi paczkę z prawdziwego projektu, sprawdza tekstury, brak cen,

@@ -10,10 +10,8 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 export const PROJEKTANT = process.env.PROJEKTANT || resolve(here, "..", "..", "projektant-kuchni-3d");
 
-export async function paczka(projFile, browser) {
-  const require = createRequire(join(PROJEKTANT, "package.json"));
-  const own = !browser;
-  if (own) browser = await require("playwright").chromium.launch({ channel: "chrome" });
+// Projektant z wczytanym projektem i otwartym oknem Karty montażowe szafek → {ctx, page}
+export async function projektant(projFile, browser) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const three = readFileSync(join(PROJEKTANT, "node_modules/three/build/three.min.js"), "utf8");
   await ctx.route("https://cdnjs.cloudflare.com/**", (r) => r.fulfill({ contentType: "application/javascript", body: three }));
@@ -36,6 +34,14 @@ export async function paczka(projFile, browser) {
   await page.setInputFiles("#pjFile", { name: "p.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ state: o.state || o })) });
   await page.waitForTimeout(1500);
   await page.click('.toolbar [data-cmd="cards"]');
+  return { ctx, page };
+}
+
+export async function paczka(projFile, browser) {
+  const require = createRequire(join(PROJEKTANT, "package.json"));
+  const own = !browser;
+  if (own) browser = await require("playwright").chromium.launch({ channel: "chrome" });
+  const { ctx, page } = await projektant(projFile, browser);
   await page.click("#cdPack");
   await page.waitForFunction(() => window.__downloads.some((d) => d.filename.endsWith("montaż.json")), null, { timeout: 60000 });
   const d = await page.evaluate(() => window.__downloads.filter((x) => x.filename.endsWith("montaż.json")).at(-1));

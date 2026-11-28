@@ -1,0 +1,8 @@
+# Montaż — serwer paczek. Paczka z teksturami ma kilka MB (domyślnie PHP przyjmuje 8 MB).
+php_value post_max_size 64M
+php_value memory_limit 256M
+DirectoryIndex admin.php
+Options -Indexes
+<Files "wspolne.php">
+  Require all denied
+</Files>

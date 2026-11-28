@@ -1,5 +1,5 @@
 // Montaż — praca bez internetu i paczka z „Udostępnij” (Android). WERSJA podmienia build.mjs, więc nowa wersja strony
-// zastępuje starą pamięć podręczną. Paczki projektów nie trafiają na serwer: udostępniony plik zostaje w telefonie.
+// zastępuje starą pamięć podręczną. Udostępniony plik zostaje w telefonie; „Moje projekty” (api.php) zawsze z sieci.
 const WERSJA = "montaz-/*WERSJA*/";
 const PLIKI = ["./", "manifest.webmanifest", "ikona-192.png", "ikona-512.png", "ikona-maskable-512.png", "ikona-180.png"];
 
@@ -12,7 +12,7 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
-  if (u.origin !== location.origin) return;
+  if (u.origin !== location.origin || u.pathname.endsWith("/api.php")) return;
   // „Udostępnij → Montaż”: plik z formularza do pamięci, strona go odbierze (?udostepniona)
   if (e.request.method === "POST" && u.pathname.endsWith("/udostepnij")) {
     e.respondWith((async () => {

@@ -48,6 +48,15 @@ main{flex:1;min-height:0;position:relative}
 #recentList .rp small{display:block;color:var(--mute)}
 #recentList .rx{border:0;background:none;color:var(--mute);font-size:20px;width:40px;height:40px}
 .inst{font-size:14px}
+#mine{text-align:left;border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+#mine h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:6px 0;display:flex;justify-content:space-between;gap:6px}
+#mine h2 button{border:0;background:none;color:var(--mute);font-size:12px;text-transform:none;letter-spacing:0;text-decoration:underline;padding:0}
+#mineList{list-style:none;margin:0;padding:0}
+#mineList button{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 11px;margin:4px 0}
+#mineList button small{display:block;color:var(--mute)}
+#mineList .nowy{float:right;background:var(--acc);color:#fff;border-radius:6px;font-size:11px;font-weight:700;padding:1px 6px}
+#mineMsg{color:var(--mute);font-size:14px;margin:4px 0}
+.link{border:0;background:none;color:var(--acc);text-decoration:underline;padding:0;font-size:14px}
 /* montaż: lista | 3D | karta */
 #montaz{display:grid;grid-template-columns:250px minmax(280px,1fr) minmax(420px,1.25fr)}
 #steps{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:6px 0}
@@ -131,6 +140,8 @@ main{flex:1;min-height:0;position:relative}
       <p>Otwórz paczkę projektu — plik <b>„… - montaż.json”</b> z Projektanta Kuchni 3D. Możesz też przeciągnąć plik tutaj.</p>
       <button class="big" id="openBig">Otwórz paczkę</button>
       <p id="err"></p>
+      <div id="mine" hidden><h2><span>Moje projekty <span id="mineWho"></span></span><button id="mineOff" title="Odłącz ten telefon od projektanta">odłącz</button></h2><ul id="mineList"></ul><p id="mineMsg"></p></div>
+      <p class="inst" id="pairBox"><button class="link" id="pairBtn">Masz link od projektanta? Połącz ten telefon</button></p>
       <div id="recent" hidden><h2>Ostatnio otwierane</h2><ul id="recentList"></ul></div>
       <p class="inst" id="instBox" hidden><button class="open" id="instBtn">Zainstaluj aplikację</button></p>
       <p class="inst" id="iosHint" hidden>Na iPhonie: <b>Udostępnij</b> → <b>Do ekranu początkowego</b> — Montaż będzie jak aplikacja i zadziała bez internetu.</p>
@@ -1225,7 +1236,7 @@ var ETAPY=['Szafki stojące','Szafki wiszące','Pozostałe'];
 /* ---------- wczytanie paczki ---------- */
 function pick(){$('file').value='';$('file').click();}
 $('openBig').onclick=pick;
-$('openBtn').onclick=function(){$('err').textContent='';show('start');recentShow();};
+$('openBtn').onclick=function(){$('err').textContent='';show('start');recentShow();mineShow();};
 /* motyw jasny / ciemny: wybór zapamiętany na tym urządzeniu */
 function themeShow(){var d=document.documentElement.dataset.theme==='dark';$('themeBtn').textContent=d?'☀':'☾';
   $('themeBtn').title=d?'Motyw jasny':'Motyw ciemny';$('themeBtn').setAttribute('aria-label',$('themeBtn').title);}
@@ -1313,6 +1324,47 @@ window.addEventListener('appinstalled',function(){$('instBox').hidden=true;});
 var standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 $('iosHint').hidden=!(web&&!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent));
 recentShow();
+
+/* ---------- moje projekty: paczki wysłane z Projektanta na serwer dla tego montażysty ---------- */
+// telefon łączy się raz linkiem z panelu (…#para=<klucz>&api=<adres api.php>); klucz zostaje w tym telefonie.
+// Pobrana paczka trafia też do „Ostatnio otwierane”, więc na budowie działa bez internetu.
+var KONTO='montaz-konto';
+function konto(){try{var k=JSON.parse(localStorage.getItem(KONTO)||'null');return k&&k.api&&k.t?k:null;}catch(e){return null;}}
+function para(link){
+  var m=/#(?:.*&)?para=([0-9a-f]{20,})&api=([^&]+)/i.exec(link||'');if(!m)return false;
+  var api=decodeURIComponent(m[2]);if(!/^https?:\/\//.test(api))return false;
+  try{localStorage.setItem(KONTO,JSON.stringify({t:m[1],api:api}));}catch(e){return false;}
+  return true;
+}
+function apiGet(a,q){var k=konto();
+  return fetch(k.api+'?a='+a+(q||''),{headers:{'X-Montazysta':k.t},cache:'no-store'}).then(function(r){
+    if(r.ok)return r;return r.json().catch(function(){return {};}).then(function(j){var e=new Error(j.blad||('Serwer: '+r.status));e.kod=r.status;throw e;});});}
+function mineShow(){
+  var k=konto();$('mine').hidden=!k;$('pairBox').hidden=!!k;if(!k)return Promise.resolve();
+  $('mineMsg').textContent='Sprawdzam…';
+  return apiGet('moje').then(function(r){return r.json();}).then(function(j){
+    $('mineWho').textContent=j.imie?'· '+j.imie:'';
+    $('mineList').innerHTML=j.paczki.map(function(x){return '<li><button data-id="'+x.id+'">'+(x.nowa?'<span class="nowy">nowy</span>':'')+'<b>'+esc(x.nazwa)+'</b><small>wysłany '+
+      esc(new Date(x.wyslano).toLocaleString('pl-PL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+(x.rozmiar/1048576).toFixed(1).replace('.',',')+' MB</small></button></li>';}).join('');
+    $('mineMsg').textContent=j.paczki.length?'':'Na razie nic nie przyszło.';
+  }).catch(function(e){$('mineList').innerHTML='';
+    $('mineMsg').textContent=e.kod?e.message:'Brak połączenia z serwerem — pobrane wcześniej projekty są w „Ostatnio otwierane”.';});
+}
+$('mineList').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  $('err').textContent='Pobieram projekt…';
+  apiGet('paczka','&id='+encodeURIComponent(b.getAttribute('data-id'))).then(function(r){return r.text();}).then(function(t){openText(t,true);})
+    .catch(function(e){$('err').textContent=e.kod?e.message:'Nie udało się pobrać — sprawdź internet.';});
+};
+$('mineOff').onclick=function(){if(!confirm('Odłączyć ten telefon? Projekty przestaną przychodzić, aż otworzysz link od projektanta jeszcze raz.'))return;
+  try{localStorage.removeItem(KONTO);}catch(e){}$('mineList').innerHTML='';mineShow();};
+$('pairBtn').onclick=function(){var l=prompt('Wklej link od projektanta (z WhatsAppa / SMS-a):');if(l==null)return;
+  if(para(l.trim()))mineShow();else alert('To nie jest link do połączenia z Montażem.');};
+if(/[#&]para=/.test(location.hash)){
+  if(!para(location.hash))$('err').textContent='Link do połączenia jest niepełny — poproś projektanta o nowy.';
+  history.replaceState(null,'',location.pathname+location.search);
+}
+mineShow();
 function load(p){
   P=p;
   var pj=p.projekt||{};
