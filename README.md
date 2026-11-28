@@ -17,8 +17,10 @@ z kartą montażową i rysunki całości z wymiarami. Nie ma w niej cen ani edyc
 Zakładki:
 - **Montaż**: lista szafek w kolejności montażu (stojące ściana po ścianie od lewego narożnika, potem wiszące, na końcu pozostałe).
   Strzałki ◀ ▶ albo ← → na klawiaturze. W 3D szafki już zamontowane są w kolorach dekorów, bieżąca na pomarańczowo, następne
-  jako cień. Obok jest karta montażowa: rzuty, formatki, nawiercenia, okucia i kolejność składania.
-- **3D całości**: obracanie (lewy przycisk / jeden palec), przybliżanie (kółko / dwa palce), przesuwanie (prawy przycisk).
+  jako cień. Zamontowane szafki, które z miejsca kamery zasłaniają bieżącą, robią się przezroczyste. **Fronty** chowa fronty
+  wszystkich szafek, **Elementy** pokazuje listę frontów, formatek i okuć bieżącej szafki — odznaczenie chowa element w 3D.
+  Obok jest karta montażowa: rzuty, formatki, nawiercenia, okucia i kolejność składania.
+- **3D całości** (też z przyciskiem Fronty): obracanie (lewy przycisk / jeden palec), przybliżanie (kółko / dwa palce), przesuwanie (prawy przycisk).
 - **Rysunki**: rzut z góry i widoki ścian. Klik „powiększ” otwiera arkusz w pełnym rozmiarze.
 
 ## Budowa

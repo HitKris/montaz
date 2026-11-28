@@ -43,6 +43,9 @@ const texB = p.bryly.filter((b) => b.t != null);
 check(p.v === 2 && p.tex.length > 0 && p.tex.every((t) => /^data:image\/(webp|jpeg);base64,/.test(t)) && texB.length > 0
   && texB.every((b) => b.t < p.tex.length && b64len(b.uv) * 3 === b64len(b.p) * 2),
   `tekstury dekorów w paczce: ${p.tex.length} obrazów (${Math.round(p.tex.join("").length / 1024)} KB), ${texB.length} brył z UV`);
+check(p.szafki.every((s) => Array.isArray(s.el) && s.el.length > 0 && s.el.every((e) => e.n && /^(front|plyta|okucie|inne)$/.test(e.g)))
+  && p.bryly.every((b) => b.e == null || (b.mod >= 0 && b.e < p.szafki[b.mod].el.length)) && p.bryly.filter((b) => b.mod >= 0).some((b) => b.e != null),
+  "elementy szafek w paczce (fronty / formatki / okucia) i bryły przypisane do elementów");
 
 // 2. Montaż na komputerze
 const url = pathToFileURL(join(root, "dist", "montaz.html")).href;
@@ -79,6 +82,32 @@ check((await page.evaluate(() => window.__mz.at)) === 2, "klik w liście wybiera
 const fr = await page.$eval("#card", (f) => [f.contentDocument.body.innerText.length, f.offsetHeight]);
 check(fr[0] > 200 && fr[1] > 600, "karta szafki widoczna w ramce (wysokość " + fr[1] + " px)");
 check((await page.evaluate(() => window.__mz.meshes)) === p.bryly.length, "3D: wszystkie bryły na scenie");
+// zamontowane szafki zasłaniające bieżącą robią się przezroczyste (w kuchni z wyspą / słupkami — choć na jednym kroku)
+let faded = [];
+for (let k = 3; k < n && !faded.length; k += 2) {
+  await page.click(`#steps [data-k="${k}"]`); await page.waitForTimeout(700);
+  faded = await page.evaluate(() => window.__mz.fade());
+  const done = p.kolejnosc.slice(0, k);
+  if (faded.some((i) => !done.includes(i))) { faded = ["zła szafka " + faded]; break; }
+}
+check(faded.length && typeof faded[0] === "number", "3D: zasłaniające szafki przezroczyste (tylko już zamontowane) " + faded.join(","));
+// fronty: przycisk chowa fronty wszystkich szafek; Elementy: lista bieżącej szafki, odznaczenie chowa formatkę
+const cur = p.kolejnosc[await page.evaluate(() => window.__mz.at)], sz = p.szafki[cur];
+const nFront = p.bryly.filter((b) => b.mod >= 0 && b.e != null && p.szafki[b.mod].el[b.e].g === "front").length;
+const vis0 = await page.evaluate(() => window.__mz.vis());
+await page.click("#host1 .frontBtn");
+check(nFront > 0 && (await page.evaluate(() => window.__mz.vis())) === vis0 - nFront, `przycisk Fronty chowa fronty (${nFront} brył)`);
+await page.click("#host1 .frontBtn");
+await page.click("#elBtn");
+const plyty = sz.el.map((e, i) => [e, i]).filter(([e]) => e.g === "plyta");
+check(await page.isVisible("#elPanel") && (await page.textContent("#elPanel")).includes(sz.el[0].n) && plyty.length > 0, "Elementy: lista elementów szafki Nr " + sz.no);
+const pick1 = plyty[0][0].n, nPick = p.bryly.filter((b) => b.mod === cur && b.e != null && sz.el[b.e].n === pick1 && sz.el[b.e].g === "plyta").length;
+await page.locator("#elPanel label", { hasText: pick1 }).first().click();
+check((await page.evaluate(() => window.__mz.vis())) === vis0 - nPick, `odznaczenie „${pick1}” chowa tę formatkę`);
+await page.click("#elPanel [data-all]");
+check((await page.evaluate(() => window.__mz.vis())) === vis0, "„Pokaż wszystkie” przywraca elementy");
+await page.screenshot({ path: join(out, "komputer-elementy.png") });
+await page.click("#elBtn");
 // piksele kanwy: coś narysowane (nie tylko tło)
 const px = async (sel, pg = page) => pg.$eval(sel, (c) => { const g = document.createElement("canvas"); g.width = 60; g.height = 60; const x = g.getContext("2d"); x.drawImage(c, 0, 0, 60, 60);
   const d = x.getImageData(0, 0, 60, 60).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && d[i] < 200) k++; return k; });

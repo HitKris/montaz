@@ -56,6 +56,13 @@ main{flex:1;min-height:0;position:relative}
 .tools{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:1}
 .tools button{border:1px solid var(--line);background:#fffe;padding:6px 10px;border-radius:8px}
 .tools button[aria-pressed=false]{color:var(--mute)}
+#elPanel{position:absolute;z-index:2;right:10px;top:50px;width:min(270px,calc(100% - 20px));max-height:calc(100% - 100px);overflow:auto;
+  background:#fffffff2;border:1px solid var(--line);border-radius:10px;padding:6px 10px 10px;box-shadow:0 4px 14px #0002;font-size:14px}
+#elPanel h4{margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+#elPanel label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer}
+#elPanel input{width:18px;height:18px;margin:1px 0 0;flex:none}
+#elPanel .eh{display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:-6px;background:#fff;padding:4px 0}
+#elPanel .eh button{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:4px 8px;font-size:13px}
 .legend{position:absolute;z-index:1;left:10px;bottom:10px;font-size:12px;background:#fffd;border-radius:8px;padding:5px 9px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
 #cardPane{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
@@ -89,6 +96,7 @@ main{flex:1;min-height:0;position:relative}
   #montaz{display:block}
   #steps{display:none}
   #montaz .host{height:46vh}
+  #elPanel{width:min(210px,calc(100% - 20px));font-size:13px;max-height:calc(100% - 110px)}
   #cardPane{border:0}
   .stepbar{position:sticky;top:0;z-index:2;flex-wrap:wrap}
   #stepSel{display:block}
@@ -124,6 +132,8 @@ main{flex:1;min-height:0;position:relative}
   <section class="tab" id="montaz" hidden>
     <div id="steps"></div>
     <div class="host" id="host1">
+      <div class="tools"><button class="frontBtn" aria-pressed="true" title="Pokaż / ukryj fronty wszystkich szafek">Fronty</button><button id="elBtn" aria-pressed="false" aria-controls="elPanel" title="Pokaż / ukryj pojedyncze elementy tej szafki">Elementy</button></div>
+      <div id="elPanel" hidden></div>
       <div class="legend"><i style="background:#3f7d4a"></i>zamontowane<i style="background:#c8661e"></i>ta szafka<i style="background:#cfcac0"></i>następne</div>
     </div>
     <div id="cardPane">
@@ -137,7 +147,7 @@ main{flex:1;min-height:0;position:relative}
   </section>
   <section class="tab" id="cale" hidden>
     <div class="host" id="host2">
-      <div class="tools"><button id="fitBtn">Wyśrodkuj</button><button id="wallBtn" aria-pressed="true">Ściany</button></div>
+      <div class="tools"><button id="fitBtn">Wyśrodkuj</button><button class="frontBtn" aria-pressed="true" title="Pokaż / ukryj fronty wszystkich szafek">Fronty</button><button id="wallBtn" aria-pressed="true">Ściany</button></div>
     </div>
   </section>
   <section class="tab" id="rysunki" hidden></section>
@@ -1202,7 +1212,7 @@ main{flex:1;min-height:0;position:relative}
 "use strict";
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-var P=null,steps=[],at=0,tab='montaz',walls=true,urls=[];
+var P=null,steps=[],at=0,tab='montaz',walls=true,urls=[],fronts=true,hid={},elOpen=false;
 var ETAPY=['Szafki stojące','Szafki wiszące','Pozostałe'];
 
 /* ---------- wczytanie paczki ---------- */
@@ -1310,6 +1320,7 @@ function load(p){
     var u=URL.createObjectURL(new Blob([r.svg],{type:'image/svg+xml'}));urls.push(u);
     return '<figure><figcaption><span>'+esc(r.title)+'</span><a href="'+u+'" target="_blank" rel="noopener">powiększ</a></figcaption><img src="'+u+'" alt="'+esc(r.title)+'"></figure>';
   }).join('')||'<p>Paczka nie ma rysunków.</p>';
+  hid={};
   build3D(p);
   $('tabs').hidden=false;$('openBtn').hidden=false;
   show('montaz');go(0);
@@ -1352,8 +1363,11 @@ function go(k){
     '<style>body{margin:0}.sheet{padding:10px 14px!important}svg{max-width:100%;height:auto}table{max-width:100%}</style>'+s.karta+'</body></html>';
   $('cardScroll').scrollTop=0;
   if(G.r){paint();focusStep();}
+  elPanel();
   window.__mz={at:at,szafka:steps[at],meshes:G.meshes?G.meshes.length:0,
     // dla testów: [tekstury wczytane, bryły z teksturą]
+    vis:function(){return (G.meshes||[]).filter(function(m){return m.visible;}).length;},
+    fade:function(){return Object.keys(G.fade||{}).map(Number);},
     tex:function(){return [(G.tex||[]).filter(function(t){return t.image&&t.image.width>0;}).length,(G.meshes||[]).filter(function(m){return m.material.map;}).length];}};
 }
 // wysokość ramki = wysokość karty (przewija się panel, na telefonie cała strona)
@@ -1384,7 +1398,7 @@ function build3D(p){
     G.ctl.addEventListener('change',function(){G.dirty=true;});
     if(window.ResizeObserver)new ResizeObserver(resize).observe(document.body);
     window.addEventListener('resize',resize);
-    (function loop(){requestAnimationFrame(loop);if(G.anim)stepAnim();if(G.ctl.update()||G.dirty){G.dirty=false;G.r.render(G.scene,G.cam);}})();
+    (function loop(){requestAnimationFrame(loop);if(G.anim)stepAnim();if(G.ctl.update()||G.dirty){G.dirty=false;occlude();G.r.render(G.scene,G.cam);}})();
   }
   if(G.root){G.scene.remove(G.root);G.root.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
   (G.tex||[]).forEach(function(t){t.dispose();});
@@ -1393,14 +1407,15 @@ function build3D(p){
   G.tex=(p.tex||[]).map(function(u){var t=new THREE.TextureLoader().load(u,function(){G.dirty=true;});
     t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,an);return t;});
   G.root=new THREE.Group();G.scene.add(G.root);
-  G.meshes=[];G.box={};G.all=new THREE.Box3();
+  G.meshes=[];G.box={};G.all=new THREE.Box3();G.fade={};G.fadeKey='';
   p.bryly.forEach(function(b){
     var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(b64f(b.p),3));g.computeVertexNormals();g.computeBoundingBox();
     var map=b.uv&&G.tex[b.t]||null;if(map)g.setAttribute('uv',new THREE.BufferAttribute(b64f(b.uv),2));
     var c=new THREE.Color(b.c).convertSRGBToLinear(),
       mat=new THREE.MeshStandardMaterial({color:c,map:map,roughness:b.r!=null?b.r:0.7,metalness:Math.min(b.m||0,0.3),side:THREE.DoubleSide});
     var mesh=new THREE.Mesh(g,mat),ln=new THREE.LineSegments(new THREE.EdgesGeometry(g,25),new THREE.LineBasicMaterial({color:0x2a2724,transparent:true,opacity:0.45}));
-    mesh.userData={mod:b.mod,c:c,o:b.o,ln:ln,edge:map?0.25:0.45};G.root.add(mesh);G.root.add(ln);G.meshes.push(mesh);
+    var els=b.mod>=0&&p.szafki[b.mod]&&p.szafki[b.mod].el||[];
+    mesh.userData={mod:b.mod,e:b.e!=null?b.e:-1,g:b.e!=null&&els[b.e]?els[b.e].g:'',c:c,o:b.o,ln:ln,edge:map?0.25:0.45};G.root.add(mesh);G.root.add(ln);G.meshes.push(mesh);
     if(b.mod>=0){(G.box[b.mod]||(G.box[b.mod]=new THREE.Box3())).union(g.boundingBox);}
     if(b.mod!==-2)G.all.union(g.boundingBox);
   });
@@ -1417,16 +1432,33 @@ function paint(){
   G.meshes.forEach(function(m){
     var u=m.userData,mat=m.material,lm=u.ln.material,mode;
     if(u.mod===-2)mode='room';else if(tab!=='montaz')mode='on';else if(u.mod===cur)mode='cur';else if(u.mod>=0&&done[u.mod])mode='on';else mode='ghost';
-    m.visible=u.ln.visible=mode!=='room'||walls;
+    m.visible=u.ln.visible=(mode!=='room'||walls)&&(fronts||u.g!=='front')&&!hid[u.mod+'|'+u.e];
     var mz=tab==='montaz';
-    if(mode==='room'){mat.color.copy(u.c);setOp(mat,Math.min(u.o,mz?0.07:0.16));lm.opacity=mz?0.05:0.12;}
+    // szafka już zamontowana, która zasłania bieżącą z tego miejsca kamery — prawie przezroczysta (occlude)
+    if(mode==='on'&&mz&&G.fade&&G.fade[u.mod]){mat.color.copy(u.c);setOp(mat,0.1);lm.color.setHex(0x8a8070);lm.opacity=0.12;}
+    else if(mode==='room'){mat.color.copy(u.c);setOp(mat,Math.min(u.o,mz?0.07:0.16));lm.opacity=mz?0.05:0.12;}
     else if(mode==='on'){mat.color.copy(u.c);setOp(mat,u.o);lm.color.setHex(DONE_EDGE);lm.opacity=u.edge;}
     else if(mode==='cur'){mat.color.copy(u.c).lerp(ACC,0.7);setOp(mat,u.o);lm.color.copy(ACC).multiplyScalar(0.55);lm.opacity=1;}
     else{mat.color.copy(GHOST);setOp(mat,0.05);lm.color.setHex(0x8a8070);lm.opacity=0.05;}
   });
   G.dirty=true;
 }
-function setOp(mat,o){var t=o<0.999;mat.transparent=t;mat.opacity=o;mat.depthWrite=!t;mat.needsUpdate=true;}
+function setOp(mat,o){var t=o<0.999;if(mat.transparent!==t)mat.needsUpdate=true;mat.transparent=t;mat.opacity=o;mat.depthWrite=!t;}
+// zamontowane szafki między kamerą a bieżącą szafką: promienie z kamery do środka i 8 narożników (zwężonych do środka)
+// bieżącej szafki; szafka, której obrys przecina promień przed celem, zasłania — paint robi ją przezroczystą
+var ray=new THREE.Ray(),hitP=new THREE.Vector3();
+function occlude(){
+  var cur=steps[at],bb=tab==='montaz'&&G.box&&G.box[cur],fade={};
+  if(bb){
+    var c=bb.getCenter(new THREE.Vector3()),h=bb.getSize(new THREE.Vector3()).multiplyScalar(0.35),pts=[c],cam=G.cam.position;
+    for(var i=0;i<8;i++)pts.push(new THREE.Vector3(c.x+(i&1?h.x:-h.x),c.y+(i&2?h.y:-h.y),c.z+(i&4?h.z:-h.z)));
+    for(var k=0;k<at;k++){var b=G.box[steps[k]];if(!b)continue;
+      for(var j=0;j<pts.length;j++){var d=cam.distanceTo(pts[j]);ray.origin.copy(cam);ray.direction.subVectors(pts[j],cam).normalize();
+        if(ray.intersectBox(b,hitP)&&cam.distanceTo(hitP)<d-5){fade[steps[k]]=1;break;}}}
+  }
+  var key=Object.keys(fade).join();
+  if(key!==G.fadeKey){G.fadeKey=key;G.fade=fade;paint();}
+}
 function resize(){
   if(!G.r||!G.cv.parentNode)return;
   var w=G.cv.parentNode.clientWidth,h=G.cv.parentNode.clientHeight;if(!w||!h)return;
@@ -1455,6 +1487,28 @@ function focusStep(){
 }
 $('fitBtn').onclick=fitAll;
 $('wallBtn').onclick=function(){walls=!walls;this.setAttribute('aria-pressed',String(walls));paint();};
+// fronty wszystkich szafek: pokaż / ukryj (oba widoki 3D)
+document.querySelectorAll('.frontBtn').forEach(function(b){b.onclick=function(){fronts=!fronts;
+  document.querySelectorAll('.frontBtn').forEach(function(x){x.setAttribute('aria-pressed',String(fronts));});paint();};});
+// elementy bieżącej szafki: fronty, formatki, okucia — każdy do ukrycia (te same nazwy, np. 2 prowadnice, razem)
+var EL_G=[['front','Fronty'],['plyta','Formatki'],['okucie','Okucia'],['inne','Inne']];
+$('elBtn').onclick=function(){elOpen=!elOpen;this.setAttribute('aria-pressed',String(elOpen));$('elPanel').hidden=!elOpen;if(elOpen)elPanel();};
+function elPanel(){
+  if(!elOpen||!P)return;
+  var mod=steps[at],s=P.szafki[mod],els=s.el||[],h='<div class="eh"><b>Nr '+esc(s.no)+'</b><button data-all>Pokaż wszystkie</button></div>';
+  if(!els.length)h+='<p>Ta paczka nie ma podziału na elementy — zrób ją jeszcze raz w Projektancie.</p>';
+  EL_G.forEach(function(g){
+    var by={},order=[];
+    els.forEach(function(e,i){if(e.g!==g[0])return;if(!by[e.n]){by[e.n]=[];order.push(e.n);}by[e.n].push(i);});
+    if(!order.length)return;
+    h+='<h4>'+g[1]+'</h4>'+order.map(function(n){var ix=by[n],on=ix.some(function(i){return !hid[mod+'|'+i];});
+      return '<label><input type="checkbox" data-ix="'+ix.join(',')+'"'+(on?' checked':'')+'><span>'+esc(n)+(ix.length>1?' × '+ix.length:'')+'</span></label>';}).join('');
+  });
+  $('elPanel').innerHTML=h;
+}
+$('elPanel').onchange=function(e){var c=e.target;if(!c.matches('input[data-ix]'))return;var mod=steps[at];
+  c.getAttribute('data-ix').split(',').forEach(function(i){if(c.checked)delete hid[mod+'|'+i];else hid[mod+'|'+i]=1;});paint();};
+$('elPanel').onclick=function(e){if(e.target.closest('[data-all]')){hid={};elPanel();paint();}};
 })();
 </script>
 </body>

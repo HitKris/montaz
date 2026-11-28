@@ -1,6 +1,6 @@
 // Montaż — praca bez internetu i paczka z „Udostępnij” (Android). WERSJA podmienia build.mjs, więc nowa wersja strony
 // zastępuje starą pamięć podręczną. Paczki projektów nie trafiają na serwer: udostępniony plik zostaje w telefonie.
-const WERSJA = "montaz-8be412a64f";
+const WERSJA = "montaz-d3ddd5baca";
 const PLIKI = ["./", "manifest.webmanifest", "ikona-192.png", "ikona-512.png", "ikona-maskable-512.png", "ikona-180.png"];
 
 self.addEventListener("install", (e) => {
