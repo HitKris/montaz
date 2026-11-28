@@ -46,6 +46,10 @@ check(p.v === 2 && p.tex.length > 0 && p.tex.every((t) => /^data:image\/(webp|jp
 check(p.szafki.every((s) => Array.isArray(s.el) && s.el.length > 0 && s.el.every((e) => e.n && /^(front|plyta|okucie|inne)$/.test(e.g)))
   && p.bryly.every((b) => b.e == null || (b.mod >= 0 && b.e < p.szafki[b.mod].el.length)) && p.bryly.filter((b) => b.mod >= 0).some((b) => b.e != null),
   "elementy szafek w paczce (fronty / formatki / okucia) i bryły przypisane do elementów");
+// szuflada AxisPro (bok, prowadnica, łącznik — w 3D po kilka brył): na liście po jednej sztuce na stronę szuflady (2 × dno)
+const axBad = p.szafki.filter((s) => { const dna = s.el.filter((e) => /^Dno/.test(e.n)).length;
+  return ["Bok szuflady AxisPro", "Prowadnica AxisPro", "Łącznik tyłu AxisPro"].some((n) => { const k = s.el.filter((e) => e.n === n).length; return k && k !== 2 * dna; }); });
+check(!axBad.length, "szuflady AxisPro: bok / prowadnica / łącznik liczone jak części, nie bryły 3D" + (axBad.length ? " — źle: Nr " + axBad.map((s) => s.no).join(", ") : ""));
 
 // 2. Montaż na komputerze
 const url = pathToFileURL(join(root, "dist", "montaz.html")).href;
@@ -135,6 +139,21 @@ await page.waitForSelector("#stepTitle:not(:empty)");
 check((await page.evaluate(() => window.__mz.meshes)) === p.bryly.length, "otwarcie z listy bez wybierania pliku");
 await page.click("#openBtn");
 check(await page.isVisible("#start") && await page.isVisible("#recentList .rp"), "przycisk Projekty wraca do listy");
+// motyw ciemny: przełącznik zmienia kolory i zostaje zapamiętany po ponownym otwarciu
+const bg = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]);
+const t0 = await bg();
+await page.click("#themeBtn");
+const t1 = await bg();
+check(t0[0] !== t1[0] && t0[1] !== t1[1], "przycisk motywu zmienia motyw (" + t0[0] + " → " + t1[0] + ")");
+await page.reload();
+await page.waitForSelector("#recentList .rp");
+check((await bg())[0] === t1[0], "motyw zapamiętany po ponownym otwarciu");
+await page.click("#recentList .rp");
+await page.waitForSelector("#stepTitle:not(:empty)");
+await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+await page.waitForTimeout(400);
+await page.screenshot({ path: join(out, "komputer-ciemny.png") });
+await page.click("#themeBtn");
 check(!errors.length, "bez błędów na stronie " + errors.join(" | "));
 await ctx.close();
 

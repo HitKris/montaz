@@ -6,8 +6,13 @@
 <title>Montaż</title>
 <meta name="theme-color" content="#c8661e">
 <!--PWA-->
+<script>try{var m=localStorage.getItem('montaz-motyw');}catch(e){}document.documentElement.dataset.theme=m==='dark'||m==='light'?m:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';</script>
 <style>
-:root{--bg:#f3f1ec;--panel:#fff;--ink:#1f1d1a;--mute:#6d675e;--line:#ddd7cc;--acc:#c8661e;--acc2:#fbe9da;--done:#3f7d4a}
+:root{--bg:#f3f1ec;--panel:#fff;--ink:#1f1d1a;--mute:#6d675e;--line:#ddd7cc;--acc:#c8661e;--acc2:#fbe9da;--done:#3f7d4a;
+  --glass:#fffffff0;--h1:#fbfaf7;--h2:#e8e4dc;--err:#b3261e;color-scheme:light}
+/* motyw ciemny (przycisk w nagłówku; domyślnie jak w systemie). Karta i rysunki zostają na białym papierze */
+:root[data-theme=dark]{--bg:#181716;--panel:#242220;--ink:#ece8e1;--mute:#a59e93;--line:#3a3733;--acc:#e07a2e;--acc2:#3d2a1b;--done:#6fb37b;
+  --glass:#242220f0;--h1:#34322f;--h2:#1d1c1a;--err:#ff8a80;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",Arial,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -19,6 +24,7 @@ header{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(
 nav.tabs{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:9px}
 nav.tabs button{border:0;background:none;padding:7px 14px;border-radius:7px;font-weight:600;color:var(--mute)}
 nav.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0002}
+.theme{border:1px solid var(--line);background:var(--panel);width:38px;height:36px;border-radius:8px;font-size:17px;padding:0}
 .open{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:8px}
 main{flex:1;min-height:0;position:relative}
 .tab{position:absolute;inset:0}
@@ -30,7 +36,7 @@ main{flex:1;min-height:0;position:relative}
 .drop p{color:var(--mute);margin:8px 0 18px}
 .drop .big{background:var(--acc);color:#fff;border:0;padding:12px 22px;border-radius:10px;font-weight:700;font-size:16px}
 .drop.over{border-color:var(--acc);background:var(--acc2)}
-#err{color:#b3261e;font-weight:600}
+#err{color:var(--err);font-weight:600}
 #recent{text-align:left;border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
 #recent h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:6px 0}
 #recentList{list-style:none;margin:0;padding:0}
@@ -48,19 +54,19 @@ main{flex:1;min-height:0;position:relative}
 #steps button .no{font-weight:700;min-width:46px;white-space:nowrap}
 #steps button.done .no{color:var(--done)}
 #steps button[aria-current=true]{background:var(--acc2);box-shadow:inset 3px 0 var(--acc)}
-.host{position:relative;min-height:0;background:linear-gradient(#fbfaf7,#e8e4dc)}
+.host{position:relative;min-height:0;background:linear-gradient(var(--h1),var(--h2))}
 .host canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .tools{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:1}
-.tools button{border:1px solid var(--line);background:#fffe;padding:6px 10px;border-radius:8px}
+.tools button{border:1px solid var(--line);background:var(--glass);padding:6px 10px;border-radius:8px}
 .tools button[aria-pressed=false]{color:var(--mute)}
 #elPanel{position:absolute;z-index:2;right:10px;top:50px;width:min(270px,calc(100% - 20px));max-height:calc(100% - 100px);overflow:auto;
-  background:#fffffff2;border:1px solid var(--line);border-radius:10px;padding:6px 10px 10px;box-shadow:0 4px 14px #0002;font-size:14px}
+  background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:6px 10px 10px;box-shadow:0 4px 14px #0002;font-size:14px}
 #elPanel h4{margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 #elPanel label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer}
 #elPanel input{width:18px;height:18px;margin:1px 0 0;flex:none}
-#elPanel .eh{display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:-6px;background:#fff;padding:4px 0}
+#elPanel .eh{display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:-6px;background:var(--panel);padding:4px 0}
 #elPanel .eh button{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:4px 8px;font-size:13px}
-.legend{position:absolute;z-index:1;left:10px;bottom:10px;font-size:12px;background:#fffd;border-radius:8px;padding:5px 9px;color:var(--mute)}
+.legend{position:absolute;z-index:1;left:10px;bottom:10px;font-size:12px;background:var(--glass);border-radius:8px;padding:5px 9px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
 #cardPane{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
 .stepbar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -70,7 +76,7 @@ main{flex:1;min-height:0;position:relative}
 .stepbar .t small{color:var(--mute)}
 #stepSel{display:none;width:100%;margin-top:2px;font:inherit;padding:4px}
 #cardScroll{flex:1;overflow:auto}
-#card{width:100%;border:0;display:block;min-height:300px}
+#card{width:100%;border:0;display:block;min-height:300px;background:#fff;color-scheme:light}
 /* 3D całości */
 #cale .host{position:absolute;inset:0}
 /* rysunki */
@@ -78,7 +84,7 @@ main{flex:1;min-height:0;position:relative}
 #rysunki figure{margin:0 auto 16px;max-width:1150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
 #rysunki figcaption{font-weight:600;margin:2px 4px 6px;display:flex;justify-content:space-between;gap:8px}
 #rysunki figcaption a{font-weight:400;color:var(--acc)}
-#rysunki img{width:100%;height:auto;display:block}
+#rysunki img{width:100%;height:auto;display:block;background:#fff;border-radius:6px}
 /* telefon: wszystko pod sobą, strona się przewija */
 @media (max-width:860px){
   html,body{height:auto}
@@ -112,6 +118,7 @@ main{flex:1;min-height:0;position:relative}
     <button data-tab="rysunki" aria-selected="false">Rysunki</button>
   </nav>
   <button class="open" id="openBtn" hidden>Projekty</button>
+  <button class="theme" id="themeBtn"></button>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </header>
 <main>
@@ -162,6 +169,12 @@ var ETAPY=['Szafki stojące','Szafki wiszące','Pozostałe'];
 function pick(){$('file').value='';$('file').click();}
 $('openBig').onclick=pick;
 $('openBtn').onclick=function(){$('err').textContent='';show('start');recentShow();};
+/* motyw jasny / ciemny: wybór zapamiętany na tym urządzeniu */
+function themeShow(){var d=document.documentElement.dataset.theme==='dark';$('themeBtn').textContent=d?'☀':'☾';
+  $('themeBtn').title=d?'Motyw jasny':'Motyw ciemny';$('themeBtn').setAttribute('aria-label',$('themeBtn').title);}
+$('themeBtn').onclick=function(){var t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=t;try{localStorage.setItem('montaz-motyw',t);}catch(e){}themeShow();};
+themeShow();
 $('file').onchange=function(){if(this.files[0])readFile(this.files[0]);};
 ['dragover','dragenter'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();$('drop').classList.add('over');});});
 ['dragleave','drop'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();$('drop').classList.remove('over');});});
