@@ -36,6 +36,7 @@ check(p.rysunki.length >= 1 && p.rysunki[0].title === "Rzut z góry" && p.rysunk
 check(p.szafki.every((s, i) => p.bryly.some((b) => b.mod === i)) && p.bryly.some((b) => b.mod === -2), "bryły 3D każdej szafki i pomieszczenia");
 const price = JSON.stringify({ ...p, bryly: [], tex: [] }).match(/.{0,30}(\d\s?zł(?![a-ząćęłńóśźż])|PLN|brutto|netto|\bcen[aąy]\b).{0,30}/i);
 check(!price, "w paczce nie ma cen" + (price ? ": " + price[0] : ""));
+check(p.szafki.every((s) => !s.karta.includes("cd-qr")), "karty w paczce bez kodu QR (kod prowadzi do Montażu, w Montażu zbędny)");
 check(!/"(tel|mail|notes)"/.test(d.data), "w paczce nie ma telefonu, e-maila ani notatek klienta");
 // v2: tekstury dekorów (webp) i współrzędne UV — po 2 na każdy wierzchołek (3 współrzędne położenia)
 const b64len = (s) => Buffer.from(s, "base64").length / 4;
@@ -139,6 +140,14 @@ await page.waitForSelector("#stepTitle:not(:empty)");
 check((await page.evaluate(() => window.__mz.meshes)) === p.bryly.length, "otwarcie z listy bez wybierania pliku");
 await page.click("#openBtn");
 check(await page.isVisible("#start") && await page.isVisible("#recentList .rp"), "przycisk Projekty wraca do listy");
+// kod QR z karty montażowej (Projektant cdQr): link #szafka=<nr>&pj=<nazwa> otwiera projekt z „Ostatnio otwierane” na tej szafce
+{ const s = p.szafki[(p.kolejnosc || [0]).at(-1)], u = page.url().split("#")[0];
+  await page.goto(u + "#szafka=" + encodeURIComponent(s.no) + "&pj=" + encodeURIComponent(p.projekt.name)); await page.reload();
+  await page.waitForFunction((no) => (document.getElementById("stepTitle").textContent || "").startsWith("Nr " + no + " "), String(s.no), { timeout: 15000 }).catch(() => {});
+  const qt = await page.textContent("#stepTitle"), qh = await page.evaluate(() => location.hash);
+  await page.goto(u + "#szafka=1&pj=" + encodeURIComponent("Nie ma takiego")); await page.reload(); await page.waitForTimeout(800); const qe = await page.textContent("#err");
+  check(qt.startsWith("Nr " + s.no + " ") && !qh && /nie ma projektu „Nie ma takiego”/.test(qe), "kod QR z karty: projekt z listy na szafce nr " + s.no + ", nieznany projekt = komunikat " + JSON.stringify([qt, qh, qe])); }
+await page.goto(page.url().split("#")[0]); await page.reload();
 // motyw ciemny: przełącznik zmienia kolory i zostaje zapamiętany po ponownym otwarciu
 const bg = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]);
 const t0 = await bg();

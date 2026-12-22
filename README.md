@@ -28,6 +28,13 @@ z kartą montażową i rysunki całości z wymiarami. Nie ma w niej cen ani edyc
 - Przeniesienie na Hostinger: wgraj `serwer/` jako `montaz-api/` (i `docs/` jako `montaz/`), wejdź w panel, ustaw hasło,
   dodaj montażystów od nowa (nowe linki), w Projektancie ⚙ zmień adres i klucz. TrueNAS zostaje bez zmian.
 
+### Kod QR na karcie montażowej
+- Każda karta w Projektancie ma w nagłówku kod QR: `<adres Montażu>#szafka=<nr>&pj=<nazwa projektu>`. Adres jak link montażysty
+  (serwer z „Wyślij montażyście”: `…/montaz-api/` → `…/montaz/`), bez serwera GitHub Pages. Montaż otwiera projekt o tej nazwie
+  (otwarty, „Ostatnio otwierane”, potem „Moje projekty”) na tej szafce. W kartach w paczce kodu nie ma.
+- Android 12+: żeby skan otwierał zainstalowaną aplikację, a nie przeglądarkę — Ustawienia → Aplikacje → Montaż → Otwieraj domyślnie →
+  „Otwieraj obsługiwane linki” i zaznaczyć `hitkris.github.io` (raz na telefonie).
+
 Zakładki:
 - **Montaż**: lista szafek w kolejności montażu (stojące ściana po ścianie od lewego narożnika, potem wiszące, na końcu pozostałe).
   Strzałki ◀ ▶ albo ← → na klawiaturze. W 3D szafki już zamontowane są w kolorach dekorów, bieżąca na pomarańczowo, następne

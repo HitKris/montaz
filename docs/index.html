@@ -1365,6 +1365,31 @@ if(/[#&]para=/.test(location.hash)){
   history.replaceState(null,'',location.pathname+location.search);
 }
 mineShow();
+/* ---------- kod QR z karty montażowej (Projektant, 27-karty.js cdQr): #szafka=<nr>&pj=<nazwa projektu> ---------- */
+// projekt po nazwie: otwarty, „Ostatnio otwierane”, potem „Moje projekty” z serwera; potem krok montażu z tą szafką
+function qrGo(no){
+  var k=steps.findIndex(function(si){return String(P.szafki[si].no)===String(no);});
+  if(k<0){$('err').textContent='W projekcie nie ma szafki nr '+no+'.';return;}
+  show('montaz');go(k);
+}
+function qrOpen(no,pj){
+  if(P&&(P.projekt||{}).name===pj){qrGo(no);return;}
+  $('err').textContent='Szukam projektu „'+pj+'”…';
+  recentAll().then(function(a){
+    var x=a.filter(function(r){return r.id.split('|')[0]===pj;})[0];if(!x)return false;
+    return tx('readonly',function(l,d){return d.get(x.id);}).then(function(r){if(!r||!r.txt)return false;openText(r.txt,false);return true;});
+  }).then(function(ok){
+    if(ok||!konto())return ok;
+    return apiGet('moje').then(function(r){return r.json();}).then(function(j){
+      var x=(j.paczki||[]).filter(function(q){return q.nazwa===pj;})[0];if(!x)return false;
+      return apiGet('paczka','&id='+encodeURIComponent(x.id)).then(function(r){return r.text();}).then(function(t){openText(t,true);return true;});});
+  }).then(function(ok){
+    if(ok&&P&&(P.projekt||{}).name===pj)qrGo(no);
+    else $('err').textContent='Na tym telefonie nie ma projektu „'+pj+'” — otwórz paczkę od projektanta (plik albo Moje projekty) i zeskanuj kod jeszcze raz.';
+  }).catch(function(){$('err').textContent='Nie udało się otworzyć projektu „'+pj+'” — sprawdź internet albo otwórz paczkę z pliku.';});
+}
+var qrM=/[#&]szafka=([^&]*)&pj=([^&]*)/.exec(location.hash);
+if(qrM){history.replaceState(null,'',location.pathname+location.search);qrOpen(decodeURIComponent(qrM[1]),decodeURIComponent(qrM[2]));}
 function load(p){
   P=p;
   var pj=p.projekt||{};
